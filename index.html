@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جولة برج الحفر التفاعلية | Interactive Rig Tour</title>
+<meta name="description" content="Interactive bilingual tour of a land drilling rig: tap 16 parts, take a guided tour, and play Guess the Part.">
+<style>
+:root{--bg:#0a0a0c;--panel:#141419;--panel2:#1b1b22;--gold:#d4af37;--gold2:#f2d57e;--text:#f5efe0;--muted:#b8b0a0;--line:#33302a;--ok:#57d38c;--bad:#ff7a6b;--radius:16px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1000px 500px at 50% -10%,#2a2412 0,var(--bg) 55%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.65}
+header{padding:22px 18px 8px;text-align:center}
+h1{margin:0;font-size:clamp(1.5rem,4.5vw,2.4rem);color:var(--gold2);letter-spacing:.2px}
+.sub{color:var(--muted);margin:6px auto 0;max-width:760px;font-size:.98rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 14px 4px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:9px 18px;min-height:44px;transition:.15s}
+button:hover,button:focus-visible{border-color:var(--gold);outline:2px solid #d4af3755;outline-offset:1px}
+button.primary{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1503;font-weight:700;border-color:var(--gold)}
+button.active{background:var(--gold);color:#1a1503;font-weight:700}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;max-width:1280px;margin:0 auto;padding:14px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0}
+.rigwrap{padding:8px}
+svg{width:100%;height:auto;display:block}
+.part{cursor:pointer;outline:none}
+.part .shape{transition:.15s}
+.part:hover .shape,.part:focus .shape{stroke:var(--gold2);stroke-width:3}
+.part.selected .shape{stroke:var(--gold2)!important;stroke-width:3.5;filter:drop-shadow(0 0 7px #d4af37cc)}
+.part.selected .badge{fill:var(--gold)}
+.part.selected .badgeText{fill:#1a1503;font-weight:800}
+.part.dim{opacity:.38}
+.part.quizTarget .shape{stroke:var(--gold2)!important;stroke-width:3.5;animation:pulse 1s infinite alternate}
+@keyframes pulse{from{filter:drop-shadow(0 0 2px #d4af37)}to{filter:drop-shadow(0 0 12px #d4af37)}}
+.badge{fill:#22222b;stroke:var(--gold);stroke-width:1.4}
+.badgeText{fill:var(--gold2);font-size:12px;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.svglabel{fill:#cfc7b4;font-size:11px;text-anchor:middle;pointer-events:none}
+h2{margin:0 0 8px;font-size:1.25rem;color:var(--gold2)}
+h3{margin:14px 0 4px;font-size:.95rem;color:var(--gold)}
+.altname{color:var(--muted);font-size:1rem}
+.safety{background:#241d08;border-inline-start:4px solid var(--gold);border-radius:10px;padding:10px 12px;margin-top:12px}
+input[type=search]{width:100%;font:inherit;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:#0e0e12;color:var(--text);min-height:46px}
+input[type=search]:focus{outline:2px solid #d4af3766;border-color:var(--gold)}
+.list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;max-height:340px;overflow:auto;padding-inline-end:2px}
+.list button{border-radius:12px;text-align:start;padding:9px 11px;font-size:.9rem;line-height:1.35}
+.list button small{display:block;color:var(--muted)}
+.list button.active small{color:#3a300f}
+.progress{height:9px;background:#0e0e12;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+.progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2));width:0;transition:width .3s}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.row .spacer{flex:1}
+.muted{color:var(--muted)} .score{font-weight:800;color:var(--gold2);font-size:1.05rem}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.options button{border-radius:12px;text-align:start}
+.options button.right{background:#12351f;border-color:var(--ok);color:#c9f5da}
+.options button.wrong{background:#3d1712;border-color:var(--bad);color:#ffd9d3}
+.hidden{display:none!important}
+footer{text-align:center;color:var(--muted);padding:6px 16px 28px;font-size:.88rem}
+@media(max-width:900px){main{grid-template-columns:1fr}.list{max-height:260px}}
+@media(max-width:480px){.list,.options{grid-template-columns:1fr}main{padding:10px}.card{padding:13px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
+  <div class="toolbar">
+    <button id="langBtn" class="primary" type="button"></button>
+    <button id="tourBtn" type="button"></button>
+    <button id="quizBtn" type="button"></button>
+    <button id="resetBtn" type="button"></button>
+  </div>
+</header>
+
+<main>
+  <section class="card rigwrap" aria-label="Rig diagram">
+    <svg id="rig" viewBox="0 0 920 640" role="group" aria-label="Land drilling rig diagram">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17171f"/><stop offset="1" stop-color="#0d0d11"/></linearGradient>
+        <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a46"/><stop offset="1" stop-color="#23232c"/></linearGradient>
+      </defs>
+      <rect x="0" y="0" width="920" height="640" rx="14" fill="url(#sky)"/>
+      <circle cx="830" cy="62" r="26" fill="#f2d57e" opacity=".85"/><circle cx="830" cy="62" r="42" fill="#f2d57e" opacity=".12"/>
+      <!-- ground / subsurface -->
+      <rect x="0" y="522" width="920" height="118" fill="#191510"/>
+      <path d="M0 522 H920" stroke="#d4af37" stroke-width="2"/>
+      <path d="M0 566 H920 M0 602 H920" stroke="#33291a" stroke-width="10" stroke-dasharray="26 18"/>
+      <path d="M430 522 h60 l-8 118 h-44 z" fill="#0a0a0c" stroke="#4a4030"/>
+
+      <!-- flare line + stack -->
+      <g class="part" data-id="flare-line" tabindex="0" role="button">
+        <path class="shape" d="M70 522 V210 M70 470 H300" fill="none" stroke="#8a7a4d" stroke-width="7"/>
+        <path class="shape" d="M52 210 h36 l-7 -26 h-22 z" fill="url(#steel)" stroke="#9a8a5a" stroke-width="2"/>
+        <path d="M70 182 q-16 -26 0 -46 q4 18 12 24 q14 -14 8 -34 q26 24 12 56 q-16 20 -32 0z" fill="#f59e0b" stroke="#f2d57e"/>
+        <circle class="badge" cx="70" cy="545" r="13"/><text class="badgeText" x="70" y="546">14</text>
+      </g>
+
+      <!-- doghouse -->
+      <g class="part" data-id="doghouse" tabindex="0" role="button">
+        <rect class="shape" x="118" y="412" width="132" height="92" rx="6" fill="url(#steel)" stroke="#9a8a5a" stroke-width="2"/>
+        <path class="shape" d="M108 414 L184 378 L260 414" fill="none" stroke="#d4af37" stroke-width="6"/>
+        <rect x="136" y="436" width="38" height="30" fill="#f2d57e" opacity=".85"/><rect x="196" y="432" width="34" height="72" fill="#14141a" stroke="#9a8a5a"/>
+        <circle class="badge" cx="184" cy="392" r="13"/><text class="badgeText" x="184" y="393">13</text>
+      </g>
+
+      <!-- mud tanks -->
+      <g class="part" data-id="mud-tanks" tabindex="0" role="button">
+        <rect class="shape" x="118" y="300" width="150" height="62" rx="8" fill="#20303a" stroke="#7fa3b8" stroke-width="2"/>
+        <path d="M118 322 h150 M168 300 v62 M218 300 v62" stroke="#7fa3b8" stroke-width="2"/>
+        <path d="M124 314 q18 -8 36 0 t36 0 t36 0 t30 0" fill="none" stroke="#9fd3e8" stroke-width="3"/>
+        <circle class="badge" cx="193" cy="284" r="13"/><text class="badgeText" x="193" y="285">7</text>
+      </g>
+
+      <!-- derrick -->
+      <g class="part" data-id="derrick" tabindex="0" role="button">
+        <path class="shape" d="M368 504 L424 92 M552 504 L496 92 M424 92 H496" fill="none" stroke="#c9b06a" stroke-width="7"/>
+        <path d="M380 420 H540 M392 336 H528 M404 252 H516 M416 168 H504 M380 420 L528 336 M540 420 L392 336 M392 336 L516 252 M528 336 L404 252 M404 252 L504 168 M516 252 L416 168" stroke="#6e623f" stroke-width="3" fill="none"/>
+        <circle class="badge" cx="392" cy="470" r="13"/><text class="badgeText" x="392" y="471">1</text>
+      </g>
+
+      <!-- crown block -->
+      <g class="part" data-id="crown-block" tabindex="0" role="button">
+        <rect class="shape" x="418" y="66" width="84" height="34" rx="8" fill="url(#steel)" stroke="#d4af37" stroke-width="2.5"/>
+        <circle cx="440" cy="83" r="11" fill="none" stroke="#f2d57e" stroke-width="4"/><circle cx="466" cy="83" r="11" fill="none" stroke="#f2d57e" stroke-width="4"/><circle cx="488" cy="83" r="9" fill="none" stroke="#f2d57e" stroke-width="4"/>
+        <circle class="badge" cx="520" cy="72" r="13"/><text class="badgeText" x="520" y="73">2</text>
+      </g>
+
+      <!-- drilling line -->
+      <path d="M446 100 V196 M474 100 V196 M496 92 L618 440" stroke="#e8e0c8" stroke-width="2.5" fill="none" opacity=".8"/>
+
+      <!-- traveling block -->
+      <g class="part" data-id="traveling-block" tabindex="0" role="button">
+        <rect class="shape" x="430" y="196" width="60" height="52" rx="9" fill="url(#steel)" stroke="#d4af37" stroke-width="2.5"/>
+        <circle cx="448" cy="222" r="13" fill="none" stroke="#f2d57e" stroke-width="4"/><circle cx="474" cy="222" r="13" fill="none" stroke="#f2d57e" stroke-width="4"/>
+        <path d="M460 248 v18" stroke="#f2d57e" stroke-width="6"/>
+        <circle class="badge" cx="506" cy="214" r="13"/><text class="badgeText" x="506" y="215">3</text>
+      </g>
+
+      <!-- top drive -->
+      <g class="part" data-id="top-drive" tabindex="0" role="button">
+        <rect class="shape" x="428" y="268" width="64" height="74" rx="10" fill="#2c2c38" stroke="#d4af37" stroke-width="2.5"/>
+        <path d="M428 292 h64 M428 318 h64" stroke="#6e623f" stroke-width="3"/>
+        <path d="M492 282 q44 8 40 44" fill="none" stroke="#7fa3b8" stroke-width="7"/>
+        <circle class="badge" cx="410" cy="292" r="13"/><text class="badgeText" x="410" y="293">4</text>
+      </g>
+
+      <!-- drill pipe -->
+      <g class="part" data-id="drill-pipe" tabindex="0" role="button">
+        <rect class="shape" x="452" y="342" width="16" height="238" fill="#565664" stroke="#c9b06a" stroke-width="2"/>
+        <path d="M452 392 h16 M452 452 h16 M452 512 h16" stroke="#d4af37" stroke-width="5"/>
+        <circle class="badge" cx="428" cy="420" r="13"/><text class="badgeText" x="428" y="421">11</text>
+      </g>
+
+      <!-- rotary table / rig floor -->
+      <g class="part" data-id="rotary-table" tabindex="0" role="button">
+        <rect class="shape" x="330" y="494" width="260" height="16" rx="4" fill="url(#steel)" stroke="#9a8a5a" stroke-width="2"/>
+        <ellipse class="shape" cx="460" cy="494" rx="46" ry="12" fill="#2c2c38" stroke="#d4af37" stroke-width="3"/>
+        <path d="M345 510 l-14 26 M575 510 l14 26" stroke="#6e623f" stroke-width="6"/>
+        <circle class="badge" cx="352" cy="478" r="13"/><text class="badgeText" x="352" y="479">16</text>
+      </g>
+
+      <!-- BOP stack -->
+      <g class="part" data-id="bop-stack" tabindex="0" role="button">
+        <rect class="shape" x="430" y="522" width="60" height="20" fill="#5a1f1f" stroke="#ff9a8a" stroke-width="2"/>
+        <rect class="shape" x="424" y="542" width="72" height="24" rx="5" fill="#6e2626" stroke="#ff9a8a" stroke-width="2"/>
+        <rect class="shape" x="430" y="566" width="60" height="22" fill="#5a1f1f" stroke="#ff9a8a" stroke-width="2"/>
+        <path d="M424 554 h-34 M496 554 h34" stroke="#ff9a8a" stroke-width="6"/>
+        <circle class="badge" cx="400" cy="554" r="13"/><text class="badgeText" x="400" y="555">9</text>
+      </g>
+
+      <!-- drill bit -->
+      <g class="part" data-id="drill-bit" tabindex="0" role="button">
+        <path class="shape" d="M442 580 h36 l-6 34 q-12 14 -24 0 z" fill="#3a3a46" stroke="#f2d57e" stroke-width="2.5"/>
+        <circle cx="452" cy="600" r="7" fill="none" stroke="#f2d57e" stroke-width="3"/><circle cx="468" cy="600" r="7" fill="none" stroke="#f2d57e" stroke-width="3"/>
+        <circle class="badge" cx="506" cy="600" r="13"/><text class="badgeText" x="506" y="601">12</text>
+      </g>
+
+      <!-- drawworks -->
+      <g class="part" data-id="drawworks" tabindex="0" role="button">
+        <rect class="shape" x="600" y="424" width="118" height="80" rx="10" fill="url(#steel)" stroke="#9a8a5a" stroke-width="2"/>
+        <circle class="shape" cx="648" cy="464" r="30" fill="#1b1b22" stroke="#d4af37" stroke-width="4"/>
+        <path d="M624 448 a30 30 0 0 1 48 0 M624 480 a30 30 0 0 0 48 0" fill="none" stroke="#e8e0c8" stroke-width="3"/>
+        <rect x="686" y="438" width="22" height="52" rx="5" fill="#2c2c38" stroke="#9a8a5a"/>
+        <circle class="badge" cx="648" cy="408" r="13"/><text class="badgeText" x="648" y="409">5</text>
+      </g>
+
+      <!-- shale shaker -->
+      <g class="part" data-id="shale-shaker" tabindex="0" role="button">
+        <path class="shape" d="M742 392 h132 l-18 44 h-96 z" fill="#20303a" stroke="#7fa3b8" stroke-width="2.5"/>
+        <path d="M750 408 h112 M758 422 h96" stroke="#9fd3e8" stroke-width="3" stroke-dasharray="7 6"/>
+        <path d="M760 436 v58 M856 436 v58 M742 392 q-60 -30 -120 -18" fill="none" stroke="#7fa3b8" stroke-width="5"/>
+        <circle class="badge" cx="808" cy="374" r="13"/><text class="badgeText" x="808" y="375">8</text>
+      </g>
+
+      <!-- mud pumps -->
+      <g class="part" data-id="mud-pumps" tabindex="0" role="button">
+        <rect class="shape" x="742" y="452" width="132" height="52" rx="10" fill="url(#steel)" stroke="#7fa3b8" stroke-width="2.5"/>
+        <circle cx="776" cy="478" r="17" fill="none" stroke="#9fd3e8" stroke-width="5"/><circle cx="820" cy="478" r="17" fill="none" stroke="#9fd3e8" stroke-width="5"/>
+        <path d="M742 478 H600 M874 466 q26 -60 -6 -96" fill="none" stroke="#7fa3b8" stroke-width="6"/>
+        <circle class="badge" cx="808" cy="518" r="13"/><text class="badgeText" x="808" y="519">6</text>
+      </g>
+
+      <!-- choke manifold -->
+      <g class="part" data-id="choke-manifold" tabindex="0" role="button">
+        <path class="shape" d="M530 554 H668 M600 554 v-34 M648 554 v-34" fill="none" stroke="#b85c4d" stroke-width="8"/>
+        <circle class="shape" cx="600" cy="512" r="14" fill="#2c2c38" stroke="#ff9a8a" stroke-width="3"/>
+        <circle class="shape" cx="648" cy="512" r="14" fill="#2c2c38" stroke="#ff9a8a" stroke-width="3"/>
+        <path d="M590 512 h20 M600 502 v20 M638 512 h20 M648 502 v20" stroke="#f2d57e" stroke-width="3"/>
+        <rect class="shape" x="664" y="538" width="34" height="32" rx="6" fill="#3d2420" stroke="#ff9a8a" stroke-width="2"/>
+        <circle class="badge" cx="624" cy="584" r="13"/><text class="badgeText" x="624" y="585">10</text>
+      </g>
+
+      <!-- accumulator -->
+      <g class="part" data-id="accumulator" tabindex="0" role="button">
+        <rect class="shape" x="742" y="540" width="132" height="58" rx="8" fill="#24242e" stroke="#9a8a5a" stroke-width="2"/>
+        <g fill="#3a4a3a" stroke="#9fd3a8" stroke-width="2">
+          <rect x="756" y="550" width="20" height="40" rx="10"/><rect x="786" y="550" width="20" height="40" rx="10"/>
+          <rect x="816" y="550" width="20" height="40" rx="10"/><rect x="846" y="550" width="20" height="40" rx="10"/>
+        </g>
+        <circle class="badge" cx="808" cy="612" r="13"/><text class="badgeText" x="808" y="613">15</text>
+      </g>
+    </svg>
+  </section>
+
+  <aside>
+    <section class="card" id="detailCard" aria-live="polite"></section>
+
+    <section class="card hidden" id="tourCard" style="margin-top:16px">
+      <h2 id="tourTitle"></h2>
+      <div class="progress"><i id="tourBar"></i></div>
+      <p class="muted" id="tourStep"></p>
+      <div class="row">
+        <button id="tourPrev" type="button"></button>
+        <button id="tourNext" type="button" class="primary"></button>
+        <span class="spacer"></span>
+        <button id="tourExit" type="button"></button>
+      </div>
+    </section>
+
+    <section class="card hidden" id="quizCard" style="margin-top:16px">
+      <h2 id="quizTitle"></h2>
+      <div class="row"><span class="score" id="quizScore"></span><span class="spacer"></span><span class="muted" id="quizRound"></span></div>
+      <div class="progress"><i id="quizBar"></i></div>
+      <p id="quizPrompt"></p>
+      <div class="options" id="quizOptions"></div>
+      <p id="quizFeedback" aria-live="polite"></p>
+      <div class="row">
+        <button id="quizNext" type="button" class="primary hidden"></button>
+        <span class="spacer"></span>
+        <button id="quizExit" type="button"></button>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2 id="listTitle"></h2>
+      <input type="search" id="search" autocomplete="off">
+      <div class="list" id="partList"></div>
+      <p class="muted hidden" id="noResults"></p>
+    </section>
+  </aside>
+</main>
+<footer id="footer"></footer>
+
+<script>
+"use strict";
+const PARTS=[
+{id:"derrick",n:1,ar:"برج الحفر (الدريك)",en:"Derrick",jobAr:"الهيكل الفولاذي الطويل الذي يحمل وزن سلسلة الحفر كلها ويعطي ارتفاعاً لرفع وإنزال الأنابيب على شكل وصلات طويلة.",jobEn:"The tall steel structure that carries the whole drill-string weight and gives the height to trip pipe in long stands.",safeAr:"فحص المسامير واللحام والتآكل دورياً، ولا يُرفع حمل فوق طاقته المقننة أبداً.",safeEn:"Inspect pins, welds and corrosion regularly; never lift beyond its rated capacity."},
+{id:"crown-block",n:2,ar:"البكرة التاجية",en:"Crown Block",jobAr:"مجموعة بكرات ثابتة في قمة البرج يمر عليها حبل الحفر، وتوزع الحمل على الهيكل.",jobEn:"The fixed sheave assembly at the top of the derrick that the drilling line runs over, spreading load into the structure.",safeAr:"تشحيم المحامل وفحص مجاري البكرات؛ بكرة متآكلة تتلف الحبل بسرعة.",safeEn:"Grease bearings and check sheave grooves; a worn sheave destroys the line fast."},
+{id:"traveling-block",n:3,ar:"البكرة المتحركة",en:"Traveling Block",jobAr:"البكرة الصاعدة النازلة داخل البرج، تحمل الخطاف والتوب درايف وسلسلة الحفر.",jobEn:"The moving block that travels up and down inside the derrick, carrying the hook, top drive and drill string.",safeAr:"الانتباه لخطر الاصطدام بالقمة (crown-out) ومراقبة مؤشر الوزن أثناء الرفع.",safeEn:"Watch for crown-out risk and monitor the weight indicator while hoisting."},
+{id:"top-drive",n:4,ar:"التوب درايف / الكيلي",en:"Top Drive / Kelly",jobAr:"المحرك الذي يدير سلسلة الحفر من الأعلى ويضخ الطين عبرها أثناء الحفر، وحلّ محل الكيلي القديم في أغلب الحفارات.",jobEn:"The motor that rotates the drill string from the top and pumps mud through it while drilling; it replaced the older kelly on most rigs.",safeAr:"تثبيت مسار العزم (torque track) جيداً، والحذر من الأجزاء الدوارة والخراطيم المضغوطة.",safeEn:"Secure the torque track and stay clear of rotating parts and pressurised hoses."},
+{id:"drawworks",n:5,ar:"الدرووركس (رافعة الحبل)",en:"Drawworks",jobAr:"الونش الرئيسي: يلف حبل الحفر على الأسطوانة لرفع وإنزال البكرة المتحركة وسلسلة الحفر، وفيه الفرامل.",jobEn:"The main winch: it spools the drilling line on its drum to raise and lower the traveling block and drill string, and houses the brakes.",safeAr:"فحص الفرامل وفرامل الطوارئ قبل كل وردية؛ فشل الفرامل من أخطر الحوادث.",safeEn:"Test the brakes and emergency brake every shift; brake failure is among the most dangerous events."},
+{id:"mud-pumps",n:6,ar:"مضخات الطين",en:"Mud Pumps",jobAr:"تضخ طين الحفر بضغط عالٍ عبر الأنابيب إلى قاع البئر لتبريد الدقاق ورفع الفتات وتثبيت جدار البئر.",jobEn:"They pump drilling mud at high pressure down the pipe to cool the bit, lift cuttings and support the wellbore wall.",safeAr:"لا تعمل أبداً قرب خط مضغوط؛ صمام الأمان (pop-off) يجب أن يكون مضبوطاً ومفحوصاً.",safeEn:"Never work beside a pressurised line; the pop-off relief valve must be set and tested."},
+{id:"mud-tanks",n:7,ar:"خزانات / أحواض الطين",en:"Mud Tanks / Pits",jobAr:"تخزن طين الحفر وتخلطه وتعالجه بالمواد الكيميائية قبل ضخه، وتُراقب فيها مستويات الطين لكشف أي تدفق.",jobEn:"They store, mix and treat drilling mud with chemicals before pumping, and mud levels here are watched to detect any influx.",safeAr:"ارتفاع مستوى الخزان دون سبب علامة كيك (kick) محتملة: أبلغ الحفار فوراً.",safeEn:"An unexplained pit-level gain can mean a kick: tell the driller immediately."},
+{id:"shale-shaker",n:8,ar:"الغرابيل الهزازة",en:"Shale Shaker",jobAr:"أول مرحلة تنظيف: تهتز شباكها لفصل فتات الصخر عن الطين الراجع من البئر قبل عودته للخزانات.",jobEn:"The first cleaning stage: vibrating screens separate rock cuttings from returning mud before it goes back to the tanks.",safeAr:"فحص الشباك الممزقة؛ تسرب الفتات يلوث الطين ويضر المضخات.",safeEn:"Check for torn screens; cuttings leaking through contaminate the mud and harm the pumps."},
+{id:"bop-stack",n:9,ar:"مانع الانفجار (BOP)",en:"BOP Stack",jobAr:"صمامات ضخمة فوق فوهة البئر تغلق حول الأنبوب أو على البئر كاملاً لمنع انفجار التدفق غير المسيطر عليه.",jobEn:"Large valves on the wellhead that close around the pipe or seal the whole well to prevent an uncontrolled blowout.",safeAr:"اختبار الضغط والوظيفة بانتظام حسب الإجراء، ولا يُلغى أي اختبار بحجة الوقت.",safeEn:"Pressure- and function-test on schedule; never skip a test to save time."},
+{id:"choke-manifold",n:10,ar:"مجمع الخانق (الچوك)",en:"Choke Manifold",jobAr:"شبكة صمامات وخانقات تتحكم بضغط البئر أثناء تدوير الكيك خارجاً بأمان دون كسر الطبقة.",jobEn:"A network of valves and chokes that controls well pressure while circulating a kick out safely without fracturing the formation.",safeAr:"معرفة مسار التدفق المفتوح قبل أي عملية قتل بئر، وتأكيد وضع كل صمام.",safeEn:"Know the open flow path before any well-kill operation and confirm every valve position."},
+{id:"drill-pipe",n:11,ar:"أنبوب الحفر",en:"Drill Pipe",jobAr:"أنابيب فولاذية مجوفة تصل السطح بالدقاق، تنقل العزم والوزن وطين الحفر إلى القاع.",jobEn:"Hollow steel pipes connecting surface to bit, transmitting torque, weight and drilling mud to bottom.",safeAr:"فحص الوصلات والخيوط؛ وصلة متعبة قد تنكسر وتسقط السلسلة في البئر.",safeEn:"Inspect tool joints and threads; a fatigued joint can part and drop the string in the hole."},
+{id:"drill-bit",n:12,ar:"دقاق الحفر",en:"Drill Bit",jobAr:"الأداة في قاع البئر التي تكسر الصخر بأسنانها أو قواطعها الماسية أثناء الدوران والوزن عليها.",jobEn:"The tool at the bottom that breaks rock with its teeth or diamond cutters under rotation and weight.",safeAr:"اختيار نوع الدقاق حسب الصخر؛ دقاق خاطئ يهدر أياماً وقد يتلف البئر.",safeEn:"Match bit type to the formation; the wrong bit wastes days and can damage the hole."},
+{id:"doghouse",n:13,ar:"الدوك هاوس (كابينة الحفار)",en:"Doghouse",jobAr:"كابينة الطاقم وغرفة التحكم قرب أرضية الحفر: فيها شاشات الحفر والسجلات ومعدات السلامة.",jobEn:"The crew cabin and control room by the rig floor: drilling displays, records and safety gear live here.",safeAr:"إبقاء مخارجها خالية دائماً، ومعرفة مكان زر الإيقاف الطارئ.",safeEn:"Keep its exits clear at all times and know where the emergency stop is."},
+{id:"flare-line",n:14,ar:"خط الشعلة",en:"Flare Line",jobAr:"ينقل الغاز القادم من البئر بعيداً عن الحفارة ليُحرق بأمان في الشعلة بدل تجمعه حول الطاقم.",jobEn:"It carries gas from the well away from the rig to be burned safely at the flare instead of gathering around the crew.",safeAr:"اتجاه الريح يحدد منطقة الأمان؛ لا تقف باتجاه الشعلة أثناء الحرق.",safeEn:"Wind direction defines the safe area; never stand downwind of the flare while burning."},
+{id:"accumulator",n:15,ar:"الأكيوموليتر (وحدة هيدروليك BOP)",en:"Accumulator",jobAr:"قناني غاز مضغوط تخزن طاقة هيدروليكية لإغلاق مانع الانفجار بسرعة حتى لو انقطعت الكهرباء.",jobEn:"Pressurised bottles storing hydraulic energy to close the BOP fast, even if power is lost.",safeAr:"مراقبة ضغط الشحن المسبق؛ أكيوموليتر فارغ يعني BOP لا يغلق وقت الحاجة.",safeEn:"Monitor pre-charge pressure; a flat accumulator means the BOP will not close when needed."},
+{id:"rotary-table",n:16,ar:"الطاولة الدوارة وأرضية الحفر",en:"Rotary Table & Rig Floor",jobAr:"أرضية العمل فوق فوهة البئر، وفيها الطاولة الدوارة التي كانت تدير الكيلي وتدعم السلسلة أثناء الوصلات.",jobEn:"The working floor above the wellhead, with the rotary table that turned the kelly and supports the string during connections.",safeAr:"منطقة خطر: ملاقط ومفاتيح ثقيلة وأجزاء دوارة؛ لا وقوف إلا بمهمة وبانتباه كامل.",safeEn:"A hazard zone of heavy tongs and rotating parts; be there only on task, fully alert."}
+];
+const QUIZ_ROUNDS=10;
+function scoreAnswer(targetId,chosenId,score){return chosenId===targetId?score+10:score;}
+function pickOptions(target,all,rng){
+  const r=rng||Math.random;
+  const others=all.filter(p=>p.id!==target.id).slice();
+  for(let i=others.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[others[i],others[j]]=[others[j],others[i]];}
+  const opts=[target].concat(others.slice(0,3));
+  for(let i=opts.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+  return opts;
+}
+function quizGrade(score,rounds){const pct=rounds?score/(rounds*10):0;return pct>=0.9?"expert":pct>=0.6?"good":pct>=0.3?"fair":"keep";}
+
+if(typeof document!=="undefined"){
+const T={
+ar:{title:"جولة برج الحفر التفاعلية",subtitle:"اضغط أي قطعة في الرسم لتتعرف على شغلها وملاحظة السلامة، أو خذ الجولة الموجهة، أو اختبر نفسك في «خمّن القطعة».",lang:"English",tour:"▶ جولة موجهة",quiz:"🎯 خمّن القطعة",reset:"إعادة",job:"شغلها",safe:"⚠ سلامة / تشغيل",list:"قائمة القطع",search:"ابحث بالعربي أو الإنكليزي…",none:"لا نتائج مطابقة.",tourTitle:"الجولة الموجهة",prev:"→ السابق",next:"التالي ←",exit:"خروج",step:(a,b)=>`الخطوة ${a} من ${b}`,finish:"إنهاء ✓",quizTitle:"خمّن القطعة",prompt:"القطعة المضيئة في الرسم… ما اسمها؟",score:s=>`النقاط: ${s}`,round:(a,b)=>`جولة ${a} / ${b}`,right:"✓ صحيح! +10 نقاط",wrong:n=>`✗ خطأ — هذه «${n}».`,nextQ:"السؤال التالي ←",seeResult:"النتيجة",again:"العب مرة ثانية",grades:{expert:"🏆 خبير حفارات!",good:"👏 أحسنت، تعرف البرج جيداً.",fair:"🙂 بداية طيبة — خذ الجولة الموجهة وارجع.",keep:"🌱 خذ الجولة الموجهة أولاً ثم حاول مجدداً."},final:(s,m)=>`نتيجتك ${s} من ${m}.`,footer:"رسم توضيحي أصيل لأغراض التعلم — ليست كل الحفارات متطابقة، واتبع دائماً إجراءات موقعك."},
+en:{title:"Interactive Rig Tour",subtitle:"Tap any part of the diagram to learn its job and a safety note, take the guided tour, or test yourself in “Guess the Part”.",lang:"العربية",tour:"▶ Guided tour",quiz:"🎯 Guess the Part",reset:"Reset",job:"What it does",safe:"⚠ Safety / operations",list:"Parts list",search:"Search in English or Arabic…",none:"No matching parts.",tourTitle:"Guided tour",prev:"← Previous",next:"Next →",exit:"Exit",step:(a,b)=>`Step ${a} of ${b}`,finish:"Finish ✓",quizTitle:"Guess the Part",prompt:"The glowing part in the diagram… what is it called?",score:s=>`Score: ${s}`,round:(a,b)=>`Round ${a} / ${b}`,right:"✓ Correct! +10 points",wrong:n=>`✗ Wrong — that is the “${n}”.`,nextQ:"Next question →",seeResult:"See result",again:"Play again",grades:{expert:"🏆 Rig expert!",good:"👏 Well done, you know the rig.",fair:"🙂 A good start — take the guided tour and come back.",keep:"🌱 Take the guided tour first, then try again."},final:(s,m)=>`You scored ${s} of ${m}.`,footer:"An original schematic for learning — not every rig is identical; always follow your site procedures."}
+};
+let lang="ar",selectedId=PARTS[0].id,tourIdx=-1;
+let quiz=null;
+const $=id=>document.getElementById(id);
+const partById=id=>PARTS.find(p=>p.id===id);
+const nameOf=p=>lang==="ar"?p.ar:p.en;
+const altOf=p=>lang==="ar"?p.en:p.ar;
+
+function renderChrome(){
+  const t=T[lang];
+  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  $("title").textContent=t.title;$("subtitle").textContent=t.subtitle;
+  $("langBtn").textContent=t.lang;$("tourBtn").textContent=t.tour;$("quizBtn").textContent=t.quiz;$("resetBtn").textContent=t.reset;
+  $("listTitle").textContent=t.list;$("search").placeholder=t.search;$("noResults").textContent=t.none;
+  $("tourTitle").textContent=t.tourTitle;$("tourPrev").textContent=t.prev;$("tourExit").textContent=t.exit;
+  $("quizTitle").textContent=t.quizTitle;$("quizExit").textContent=t.exit;
+  $("footer").textContent=t.footer;
+  document.querySelectorAll(".part").forEach(g=>{const p=partById(g.dataset.id);g.setAttribute("aria-label",nameOf(p));});
+}
+function renderDetail(){
+  const p=partById(selectedId),t=T[lang];
+  $("detailCard").innerHTML=`<h2>${p.n}. ${nameOf(p)}</h2><div class="altname">${altOf(p)}</div>
+  <h3>${t.job}</h3><p style="margin:0">${lang==="ar"?p.jobAr:p.jobEn}</p>
+  <div class="safety"><strong>${t.safe}</strong><br>${lang==="ar"?p.safeAr:p.safeEn}</div>`;
+  document.querySelectorAll(".part").forEach(g=>{
+    g.classList.toggle("selected",g.dataset.id===selectedId&&!quiz);
+    g.classList.toggle("dim",tourIdx>=0&&g.dataset.id!==selectedId);
+  });
+  document.querySelectorAll("#partList button").forEach(b=>b.classList.toggle("active",b.dataset.id===selectedId));
+}
+function renderList(){
+  const q=$("search").value.trim().toLowerCase();
+  const hits=PARTS.filter(p=>!q||p.ar.includes(q)||p.en.toLowerCase().includes(q));
+  $("partList").innerHTML=hits.map(p=>`<button type="button" data-id="${p.id}">${p.n}. ${nameOf(p)}<small>${altOf(p)}</small></button>`).join("");
+  $("noResults").classList.toggle("hidden",hits.length>0);
+  document.querySelectorAll("#partList button").forEach(b=>b.onclick=()=>{stopTour();select(b.dataset.id);});
+  renderDetail();
+}
+function select(id){selectedId=id;renderDetail();}
+function stopTour(){tourIdx=-1;$("tourCard").classList.add("hidden");renderDetail();}
+function showTour(){
+  const t=T[lang];
+  $("tourCard").classList.remove("hidden");
+  $("tourStep").textContent=t.step(tourIdx+1,PARTS.length)+" — "+nameOf(PARTS[tourIdx]);
+  $("tourBar").style.width=((tourIdx+1)/PARTS.length*100)+"%";
+  $("tourPrev").disabled=tourIdx===0;
+  $("tourNext").textContent=tourIdx===PARTS.length-1?t.finish:t.next;
+  select(PARTS[tourIdx].id);
+}
+function startQuiz(){
+  stopTour();
+  const order=PARTS.slice();
+  for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+  quiz={queue:order.slice(0,QUIZ_ROUNDS),idx:0,score:0,answered:false};
+  $("quizCard").classList.remove("hidden");
+  showQuestion();
+}
+function showQuestion(){
+  const t=T[lang],target=quiz.queue[quiz.idx];
+  quiz.answered=false;
+  $("quizPrompt").textContent=t.prompt;
+  $("quizFeedback").textContent="";
+  $("quizScore").textContent=t.score(quiz.score);
+  $("quizRound").textContent=t.round(quiz.idx+1,QUIZ_ROUNDS);
+  $("quizBar").style.width=(quiz.idx/QUIZ_ROUNDS*100)+"%";
+  $("quizNext").classList.add("hidden");
+  document.querySelectorAll(".part").forEach(g=>{
+    g.classList.toggle("quizTarget",g.dataset.id===target.id);
+    g.classList.remove("selected","dim");
+  });
+  const opts=pickOptions(target,PARTS);
+  $("quizOptions").innerHTML=opts.map(p=>`<button type="button" data-id="${p.id}">${nameOf(p)}</button>`).join("");
+  document.querySelectorAll("#quizOptions button").forEach(b=>b.onclick=()=>answer(b,target));
+  $("quizCard").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function answer(btn,target){
+  if(quiz.answered)return;quiz.answered=true;
+  const t=T[lang],chosen=btn.dataset.id;
+  quiz.score=scoreAnswer(target.id,chosen,quiz.score);
+  document.querySelectorAll("#quizOptions button").forEach(b=>{
+    b.disabled=true;
+    if(b.dataset.id===target.id)b.classList.add("right");
+    else if(b===btn)b.classList.add("wrong");
+  });
+  $("quizFeedback").textContent=chosen===target.id?t.right:t.wrong(nameOf(target));
+  $("quizScore").textContent=t.score(quiz.score);
+  $("quizBar").style.width=((quiz.idx+1)/QUIZ_ROUNDS*100)+"%";
+  const last=quiz.idx===QUIZ_ROUNDS-1;
+  $("quizNext").textContent=last?t.seeResult:t.nextQ;
+  $("quizNext").classList.remove("hidden");
+  selectedId=target.id;
+}
+function endQuiz(){
+  const t=T[lang];
+  document.querySelectorAll(".part").forEach(g=>g.classList.remove("quizTarget"));
+  $("quizPrompt").textContent=t.final(quiz.score,QUIZ_ROUNDS*10)+" "+t.grades[quizGrade(quiz.score,QUIZ_ROUNDS)];
+  $("quizOptions").innerHTML="";$("quizFeedback").textContent="";
+  $("quizNext").textContent=t.again;$("quizNext").classList.remove("hidden");
+  quiz.idx=QUIZ_ROUNDS;renderDetail();
+}
+function stopQuiz(){
+  quiz=null;$("quizCard").classList.add("hidden");
+  document.querySelectorAll(".part").forEach(g=>g.classList.remove("quizTarget"));
+  renderDetail();
+}
+document.querySelectorAll(".part").forEach(g=>{
+  const go=()=>{if(quiz)return;stopTour();select(g.dataset.id);};
+  g.addEventListener("click",go);
+  g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go();}});
+});
+$("search").addEventListener("input",renderList);
+$("langBtn").onclick=()=>{lang=lang==="ar"?"en":"ar";renderChrome();renderList();
+  if(tourIdx>=0)showTour();
+  if(quiz&&quiz.idx<QUIZ_ROUNDS&&!quiz.answered)showQuestion();
+  else if(quiz&&quiz.idx>=QUIZ_ROUNDS)endQuiz();};
+$("tourBtn").onclick=()=>{stopQuiz();tourIdx=0;showTour();$("tourCard").scrollIntoView({behavior:"smooth",block:"nearest"});};
+$("tourPrev").onclick=()=>{if(tourIdx>0){tourIdx--;showTour();}};
+$("tourNext").onclick=()=>{if(tourIdx<PARTS.length-1){tourIdx++;showTour();}else stopTour();};
+$("tourExit").onclick=stopTour;
+$("quizBtn").onclick=startQuiz;
+$("quizExit").onclick=stopQuiz;
+$("quizNext").onclick=()=>{if(quiz.idx>=QUIZ_ROUNDS){startQuiz();return;}
+  if(quiz.idx===QUIZ_ROUNDS-1){endQuiz();return;}quiz.idx++;showQuestion();};
+$("resetBtn").onclick=()=>{stopQuiz();stopTour();$("search").value="";select(PARTS[0].id);renderList();window.scrollTo({top:0,behavior:"smooth"});};
+renderChrome();renderList();
+}
+</script>
+</body>
+</html>
